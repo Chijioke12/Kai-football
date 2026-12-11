@@ -93,7 +93,9 @@ export class FootballEngine {
       supportPress: false,
     };
 
-    // Penalty shootout tracking
+    // Penalty shootout tracking (deterministic dt-driven, no setTimeout)
+    this.penClock = 0;
+    this.shootoutPending = null;
     this.shootout = {
       round: 1,
       turnTeam: 0, // 0 = user shoots, 1 = AI shoots
@@ -118,6 +120,8 @@ export class FootballEngine {
     this.score = [0, 0];
     this.half = 1;
     this.matchTimeSec = 0;
+    this.penClock = 0;
+    this.shootoutPending = null;
     this.stats = {
       shots: [0, 0],
       onTarget: [0, 0],
@@ -375,15 +379,17 @@ export class FootballEngine {
       }
     }
 
-    if (this.state === 'KICKOFF' && this.kickoffTeam === 0 && (action === 'PASS' || action === 'SHOOT' || action === 'LONG')) {
+    if (this.state === 'KICKOFF' && this.kickoffTeam === 0 && (action === 'PASS' || action === 'SHOOT_DOWN' || action === 'LONG')) {
       this.state = 'LIVE';
     }
 
     if (!this.controlled) return;
     const p = this.controlled;
     const hasBall = this.ball.owner === p;
+    const isSetPenalty = this.state === 'PENALTY' || this.state === 'SHOOTOUT';
 
     if (action === 'PASS') {
+      if (isSetPenalty) return;
       const now = performance.now();
       const isDoubleTap = now - this.input.lastPassTap < 330;
       this.input.lastPassTap = now;
@@ -396,12 +402,14 @@ export class FootballEngine {
         this.switchToBestDefender();
       }
     } else if (action === 'LONG') {
+      if (isSetPenalty) return;
       if (hasBall) {
         this.performPass(p, true, false);
       } else {
         this.switchToBestDefender(true);
       }
     } else if (action === 'FEINT') {
+      if (isSetPenalty) return;
       if (hasBall && p.actionLock <= 0 && p.feintCooldown <= 0) {
         p.anim = 'feint';
         p.animTime = 0;
@@ -413,7 +421,7 @@ export class FootballEngine {
         const side = Math.random() > 0.5 ? 1 : -1;
         p.vx = p.fx * 6.8 + perpX * side * 3.8;
         p.vy = p.fy * 6.8 + perpY * side * 3.8;
-        sound.playBlip(480, 0.05, 'sine', 0.04);
+        sound.playBlip();
       } else if (!hasBall) {
         this.input.supportPress = true;
       }
@@ -462,9 +470,6 @@ export class FootballEngine {
   // Convert screen-relative D-pad (dx, dy) into world coordinates so pressing UP on D-pad moves UP on screen!
   screenDirToWorld(sdx, sdy) {
     if (sdx === 0 && sdy === 0) return { wx: 0, wy: 0 };
-    // Invert IsometricCamera worldDeltaToScreen:
-    // scr.dx = (wx * cosT - wy * sinT) * ppm
-    // scr.dy = (wx * sinT + wy * cosT) * squash * ppm
     const rx = sdx;
     const ry = sdy / this.cam.squash;
     const wx = rx * this.cam.cosT + ry * this.cam.sinT;
@@ -473,16 +478,18 @@ export class FootballEngine {
     return { wx: wx / len, wy: wy / len };
   }
 
-  triggerGKDive(gk, sideSign) {
+  triggerGKDive(gk, sideSign, speedScale = 1.0) {
     if (!gk || gk.actionLock > 0) return;
-    // Dive across goal (perpendicular to facing)
-    const dir = this.attackDir(1 - gk.team);
+    // Match visual dive animation to screen horizontal direction of sideSign (+Y or -Y)
+    const scr = this.cam.worldDeltaToScreen(0, sideSign);
+    const isPen = this.state === 'PENALTY' || this.state === 'SHOOTOUT';
+    const baseSpd = isPen ? 7.4 : 9.4;
     gk.diveDir = sideSign;
-    gk.anim = sideSign < 0 ? 'gk_dive_left' : 'gk_dive_right';
+    gk.anim = scr.dx < 0 ? 'gk_dive_left' : 'gk_dive_right';
     gk.animTime = 0;
     gk.actionLock = 0.65;
     gk.vx = 0;
-    gk.vy = sideSign * 8.2 * (dir > 0 ? 1 : 1);
+    gk.vy = sideSign * baseSpd * speedScale;
   }
 
   performPass(p, isLong = false, isOneTwo = false) {
@@ -543,18 +550,40 @@ export class FootballEngine {
   performShot(p, powerNorm = 0.7) {
     const attDir = this.attackDir(p.team);
     const goalX = attDir * PITCH_HALF_L;
+    const isPen = this.state === 'PENALTY' || this.state === 'SHOOTOUT';
 
     // Aim Y using player input or facing angle
-    let aimY = clamp(p.fy * 5.2, -GOAL_HALF_W * 0.88, GOAL_HALF_W * 0.88);
+    const maxSafeAim = isPen ? GOAL_HALF_W * 0.78 : GOAL_HALF_W * 0.92;
+    let aimY = clamp(p.fy * 4.8, -maxSafeAim, maxSafeAim);
     if (p.team === 0 && (this.input.dx !== 0 || this.input.dy !== 0)) {
       const wDir = this.screenDirToWorld(this.input.dx, this.input.dy);
-      aimY = clamp(wDir.wy * 4.5, -GOAL_HALF_W * 0.92, GOAL_HALF_W * 0.92);
-    } else if (p.team === 1) {
-      aimY = (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * (GOAL_HALF_W - 1.5));
+      aimY = clamp(wDir.wy * (isPen ? 3.0 : 4.4), -maxSafeAim, maxSafeAim);
+    } else if (p.team === 1 || !this.controlled) {
+      const targetBand =
+        p.team === 1
+          ? this.difficulty === 'WORLD'
+            ? (isPen ? GOAL_HALF_W * 0.80 : GOAL_HALF_W * 0.88)
+            : this.difficulty === 'PRO'
+              ? GOAL_HALF_W * 0.78
+              : GOAL_HALF_W * 0.70
+          : GOAL_HALF_W * 0.78;
+      aimY = (Math.random() > 0.5 ? 1 : -1) * (0.7 + Math.random() * (targetBand - 0.7));
     }
 
-    // Slight accuracy variance based on shooting stat and power
-    const acc = (100 - p.sho) * 0.032 + Math.max(0, powerNorm - 0.85) * 2.2;
+    // Realistic accuracy variance scaled by shooting stat, distance, pressure & difficulty
+    let closestOpp = 99;
+    if (!isPen) {
+      for (const o of this.players) {
+        if (o.team === p.team || o.redCard) continue;
+        const od = dist2(p.x, p.y, o.x, o.y);
+        if (od < closestOpp) closestOpp = od;
+      }
+    }
+    const distToGoal = Math.hypot(goalX - this.ball.x, this.ball.y);
+    const diffMult = p.team === 1 ? (this.difficulty === 'AMATEUR' ? 1.65 : this.difficulty === 'PRO' ? 1.1 : 0.78) : 1.05;
+    const acc = isPen
+      ? (100 - p.sho) * 0.032 + Math.max(0, powerNorm - 0.85) * 3.2
+      : ((100 - p.sho) * 0.075 + Math.max(0, distToGoal - 11) * 0.18 + (closestOpp < 3.0 ? 1.45 : 0) + Math.max(0, powerNorm - 0.72) * 4.8) * diffMult;
     aimY += (Math.random() * 2 - 1) * acc;
 
     const dx = goalX - this.ball.x;
@@ -563,8 +592,9 @@ export class FootballEngine {
     const nx = dx / d;
     const ny = dy / d;
 
-    const speed = 22 + powerNorm * 14 + (p.sho - 70) * 0.14;
+    const speed = (isPen ? 21.5 : 18.5) + powerNorm * 10.5 + (p.sho - 70) * 0.11;
     const isHeader = this.ball.z > 0.9;
+    const loftBoost = !isPen && powerNorm > 0.74 ? (powerNorm - 0.74) * 20 : 0;
 
     this.ball.owner = null;
     this.ball.pickupCooldown = 0.25;
@@ -572,8 +602,8 @@ export class FootballEngine {
     this.ball.lastTouchPlayer = p;
     this.ball.vx = nx * speed;
     this.ball.vy = ny * speed;
-    this.ball.vz = isHeader ? 2.4 : 2.8 + powerNorm * 6.4;
-    this.ball.curveY = (p.fy - ny) * 2.4;
+    this.ball.vz = isHeader ? 2.4 : 2.1 + powerNorm * 5.8 + loftBoost;
+    this.ball.curveY = (p.fy - ny) * 2.0;
 
     p.fx = nx;
     p.fy = ny;
@@ -582,12 +612,19 @@ export class FootballEngine {
     p.animTime = 0;
     p.actionLock = 0.38;
 
+    // Estimate height at goal line to compute accurate on-target stat
+    const flightT = d / Math.max(1, speed);
+    const estZAtGoal = 0.14 + this.ball.vz * flightT - 0.5 * GRAVITY * flightT * flightT;
     this.stats.shots[p.team]++;
-    if (Math.abs(aimY) <= GOAL_HALF_W) this.stats.onTarget[p.team]++;
+    if (Math.abs(aimY) <= GOAL_HALF_W && estZAtGoal <= GOAL_HEIGHT) {
+      this.stats.onTarget[p.team]++;
+    }
 
-    if (this.state === 'PENALTY' || this.state === 'SHOOTOUT') {
+    if (isPen) {
       this.penaltyContext.taken = true;
       this.penaltyContext.resultTimer = 2.1;
+      this.penaltyContext.missHandled = false;
+      this.penaltyContext.aiDiveSide = 0;
     }
 
     sound.playShoot(powerNorm);
@@ -685,6 +722,13 @@ export class FootballEngine {
         // AI takes kickoff pass automatically
         this.state = 'LIVE';
         if (this.ball.owner) this.performPass(this.ball.owner, false, false);
+      } else if (this.kickoffTeam === 0 && this.stateTimer <= 0.4 && (this.input.dx !== 0 || this.input.dy !== 0)) {
+        // User holding D-pad after whistle starts kickoff dribble seamlessly
+        this.state = 'LIVE';
+      } else if (this.kickoffTeam === 0 && this.stateTimer <= -2.8) {
+        // Idle grace fallback: auto-start play after 3.6s so matches never stall
+        this.state = 'LIVE';
+        if (this.ball.owner) this.performPass(this.ball.owner, false, false);
       }
       this.updateAnimations(clampedDt);
       return;
@@ -694,6 +738,15 @@ export class FootballEngine {
       this.stateTimer -= clampedDt;
       this.updateBallPhysics(clampedDt);
       this.updateAnimations(clampedDt);
+      if (this.shootoutPending) {
+        this.shootoutPending.timer -= clampedDt;
+        if (this.shootoutPending.timer <= 0) {
+          const scored = this.shootoutPending.scored;
+          this.shootoutPending = null;
+          this.advanceShootout(scored);
+        }
+        return;
+      }
       if (this.stateTimer <= 0) {
         this.setupKickoff(1 - this.lastScoringTeam);
       }
@@ -774,6 +827,19 @@ export class FootballEngine {
   }
 
   updatePenaltyState(dt) {
+    this.penClock += dt;
+    if (this.shootoutPending) {
+      this.shootoutPending.timer -= dt;
+      this.updateBallPhysics(dt);
+      this.updateAnimations(dt);
+      if (this.shootoutPending.timer <= 0) {
+        const scored = this.shootoutPending.scored;
+        this.shootoutPending = null;
+        this.advanceShootout(scored);
+      }
+      return;
+    }
+
     const ctx = this.penaltyContext;
     if (!ctx) return;
 
@@ -783,48 +849,56 @@ export class FootballEngine {
           this.input.shotPower = Math.min(1.0, this.input.shotPower + dt * 1.5);
         }
         // AI GK subtly shifts on the line
-        ctx.gk.y = Math.sin(performance.now() * 0.005) * 1.3;
+        ctx.gk.y = Math.sin(this.penClock * 4.5) * 0.55;
       } else {
         // AI kicker pauses then shoots
         this.shootout.aiShotTimer -= dt;
         if (this.shootout.aiShotTimer <= 0 && ctx.kicker) {
-          this.performShot(ctx.kicker, 0.72 + Math.random() * 0.2);
+          this.performShot(ctx.kicker, 0.68 + Math.random() * 0.22);
         }
       }
     } else {
       ctx.resultTimer -= dt;
       this.updateBallPhysics(dt);
-      // GK dive check
-      if (ctx.gk && ctx.gk.actionLock <= 0 && ctx.kickingTeam === 1 && this.shootout.gkDiveDir === 0) {
-        // User didn't press 4/6 yet; auto-ready
-      } else if (ctx.gk && ctx.kickingTeam === 0 && ctx.gk.actionLock <= 0 && Math.abs(this.ball.x - ctx.goalX) < 10) {
-        // AI GK dives!
-        const dive = this.ball.y > 0.6 ? 1 : this.ball.y < -0.6 ? -1 : Math.random() > 0.5 ? 1 : -1;
-        this.triggerGKDive(ctx.gk, dive);
-      }
-
-      if (ctx.gk && ctx.gk.actionLock > 0) {
-        ctx.gk.x += ctx.gk.vx * dt;
-        ctx.gk.y += ctx.gk.vy * dt;
-        ctx.gk.vx *= 0.92;
-        ctx.gk.vy *= 0.92;
-        ctx.gk.actionLock = Math.max(0, ctx.gk.actionLock - dt);
+      // Fair AI GK guess/read on user penalty (no psychic 100% read!)
+      if (ctx.gk && ctx.kickingTeam === 0 && ctx.gk.actionLock <= 0 && !ctx.aiDiveChosen) {
+        ctx.aiDiveChosen = true;
+        const readChance = this.difficulty === 'WORLD' ? 0.56 : this.difficulty === 'PRO' ? 0.42 : 0.28;
+        let dive;
+        if (Math.random() < readChance) {
+          dive = this.ball.vy > 1.2 ? 1 : this.ball.vy < -1.2 ? -1 : 0;
+        } else {
+          const r = Math.random();
+          dive = r < 0.42 ? -1 : r < 0.84 ? 1 : 0;
+        }
+        if (dive !== 0) {
+          this.triggerGKDive(ctx.gk, dive, 0.9);
+        }
       }
 
       if (ctx.resultTimer <= 0) {
         if (this.state === 'PENALTY') {
-          // Return to live play via goal kick
           this.setupGoalKick(ctx.defTeam, 0);
-        } else {
-          // Advance shootout!
+        } else if (this.state === 'SHOOTOUT') {
           this.advanceShootout(false);
         }
       }
     }
+
+    // Always integrate GK dive motion (even if user dove slightly early before shot)
+    if (ctx.gk && ctx.gk.actionLock > 0) {
+      ctx.gk.x += ctx.gk.vx * dt;
+      ctx.gk.y = clamp(ctx.gk.y + ctx.gk.vy * dt, -GOAL_HALF_W + 0.3, GOAL_HALF_W - 0.3);
+      ctx.gk.vx *= Math.pow(0.08, dt);
+      ctx.gk.vy *= Math.pow(0.08, dt);
+      ctx.gk.actionLock = Math.max(0, ctx.gk.actionLock - dt);
+    }
+
     this.updateAnimations(dt);
   }
 
   advanceShootout(scored) {
+    this.shootoutPending = null;
     const t = this.shootout.turnTeam;
     this.shootout.results[t].push(scored ? 'O' : 'X');
     if (scored) this.score[t]++;
@@ -927,15 +1001,22 @@ export class FootballEngine {
       // Apply velocity & clamp
       p.x = clamp(p.x + p.vx * dt, -PITCH_HALF_L - 1.2, PITCH_HALF_L + 1.2);
       p.y = clamp(p.y + p.vy * dt, -PITCH_HALF_W - 1.2, PITCH_HALF_W + 1.2);
+      this.updateSingleAnim(p, dt);
+    }
 
-      // Soft player-player separation & tackle collision
-      for (const other of this.players) {
-        if (other.id <= p.id || other.redCard) continue;
+    // Symmetrical pairwise player-player separation & tackle collision (runs even during actionLock!)
+    const n = this.players.length;
+    for (let i = 0; i < n; i++) {
+      const p = this.players[i];
+      if (p.redCard) continue;
+      for (let j = i + 1; j < n; j++) {
+        const other = this.players[j];
+        if (other.redCard) continue;
         const dx = other.x - p.x;
         const dy = other.y - p.y;
         const d = Math.hypot(dx, dy);
-        if (d > 0.001 && d < 1.1) {
-          const push = (1.1 - d) * 0.5;
+        if (d > 0.001 && d < 1.15) {
+          const push = (1.15 - d) * 0.5;
           p.x -= (dx / d) * push;
           p.y -= (dy / d) * push;
           other.x += (dx / d) * push;
@@ -947,8 +1028,6 @@ export class FootballEngine {
           }
         }
       }
-
-      this.updateSingleAnim(p, dt);
     }
   }
 
@@ -1011,14 +1090,29 @@ export class FootballEngine {
   setupFreeKick(teamIdx, wx, wy) {
     this.state = 'SET_PIECE';
     this.stateTimer = 0.9;
-    this.setPieceInfo = { type: 'FREE_KICK', team: teamIdx, x: clamp(wx, -PITCH_HALF_L + 3, PITCH_HALF_L - 3), y: clamp(wy, -PITCH_HALF_W + 3, PITCH_HALF_W - 3) };
+    const fx = clamp(wx, -PITCH_HALF_L + 3, PITCH_HALF_L - 3);
+    const fy = clamp(wy, -PITCH_HALF_W + 3, PITCH_HALF_W - 3);
+    this.setPieceInfo = { type: 'FREE_KICK', team: teamIdx, x: fx, y: fy };
     this.ball.owner = null;
-    this.ball.x = this.setPieceInfo.x;
-    this.ball.y = this.setPieceInfo.y;
+    this.ball.x = fx;
+    this.ball.y = fy;
     this.ball.z = 0.14;
     this.ball.vx = 0;
     this.ball.vy = 0;
     this.ball.vz = 0;
+    // Enforce 9.15m wall clearance so defenders don't steal immediately
+    for (const p of this.players) {
+      if (p.redCard || p.team === teamIdx || p.isGK) continue;
+      const dx = p.x - fx;
+      const dy = p.y - fy;
+      const d = Math.hypot(dx, dy);
+      if (d < 8.8) {
+        const nx = d > 0.01 ? dx / d : -this.attackDir(teamIdx);
+        const ny = d > 0.01 ? dy / d : 0;
+        p.x = clamp(fx + nx * 9.0, -PITCH_HALF_L + 1, PITCH_HALF_L - 1);
+        p.y = clamp(fy + ny * 9.0, -PITCH_HALF_W + 1, PITCH_HALF_W - 1);
+      }
+    }
     this.showBanner('FREE KICK', teamIdx === 0 ? this.homeTeam.code : this.awayTeam.code, 1.3);
   }
 
@@ -1026,14 +1120,20 @@ export class FootballEngine {
     this.state = 'SET_PIECE';
     this.stateTimer = 0.75;
     const edgeY = wy < 0 ? -PITCH_HALF_W : PITCH_HALF_W;
-    this.setPieceInfo = { type: 'THROW_IN', team: teamIdx, x: clamp(wx, -PITCH_HALF_L + 2, PITCH_HALF_L - 2), y: edgeY };
+    const tx = clamp(wx, -PITCH_HALF_L + 2, PITCH_HALF_L - 2);
+    this.setPieceInfo = { type: 'THROW_IN', team: teamIdx, x: tx, y: edgeY };
     this.ball.owner = null;
-    this.ball.x = this.setPieceInfo.x;
-    this.ball.y = edgeY;
+    this.ball.x = tx;
+    this.ball.y = edgeY * 0.97;
     this.ball.z = 0.14;
     this.ball.vx = 0;
     this.ball.vy = 0;
     this.ball.vz = 0;
+    for (const p of this.players) {
+      if (p.redCard || p.team === teamIdx || p.isGK) continue;
+      const d = dist2(p.x, p.y, tx, edgeY);
+      if (d < 3.5) p.y = edgeY * 0.85;
+    }
     this.showBanner('THROW IN', teamIdx === 0 ? this.homeTeam.code : this.awayTeam.code, 1.0);
     sound.playWhistle('short');
   }
@@ -1088,9 +1188,12 @@ export class FootballEngine {
 
     if (taker) {
       taker.x = info.x;
-      taker.y = info.y;
-      taker.fx = this.attackDir(info.team);
-      taker.fy = info.y > 0 ? -0.3 : info.y < 0 ? 0.3 : 0;
+      taker.y = info.type === 'THROW_IN' ? info.y * 0.95 : info.y;
+      taker.fx = this.attackDir(info.team) * 0.6;
+      taker.fy = info.y > 0 ? -0.8 : info.y < 0 ? 0.8 : 0;
+      const fl = Math.hypot(taker.fx, taker.fy) || 1;
+      taker.fx /= fl;
+      taker.fy /= fl;
       this.ball.owner = taker;
       if (info.team === 0) this.controlled = taker;
 
@@ -1113,7 +1216,7 @@ export class FootballEngine {
         sound.playKick(0.75);
       } else if (info.type === 'GOAL_KICK') {
         this.performPass(taker, true, false);
-      } else if (info.team === 1) {
+      } else if (info.team === 1 || !this.controlled) {
         this.performPass(taker, info.type === 'FREE_KICK' && Math.random() > 0.5, false);
       }
     }
@@ -1181,18 +1284,46 @@ export class FootballEngine {
     const ballDist = dist2(gk.x, gk.y, this.ball.x, this.ball.y);
     const threatInBox = Math.abs(this.ball.x - goalX) < 13 && Math.abs(this.ball.y) < 11 && !this.ball.owner;
 
-    // Dive for fast incoming shots
-    const shotHeadingToGoal =
+    // Dive for fast incoming shots using predicted goal-line Y
+    const incomingToGoal =
       Math.sign(this.ball.vx) === -defDir &&
-      Math.abs(this.ball.vx) > 10 &&
-      Math.abs(this.ball.x - goalX) < 15 &&
-      Math.abs(this.ball.y - gk.y) > 0.9;
+      Math.abs(this.ball.vx) > 8.5 &&
+      Math.abs(this.ball.x - goalX) < 22 &&
+      Math.abs(this.ball.y) < GOAL_HALF_W + 6.5;
 
-    if (shotHeadingToGoal && gk.actionLock <= 0) {
-      const diveSide = this.ball.y > gk.y ? 1 : -1;
-      const gkSkill = this.difficulty === 'WORLD' ? 0.85 : this.difficulty === 'PRO' ? 0.65 : 0.42;
-      if (Math.random() < gkSkill) {
-        this.triggerGKDive(gk, diveSide);
+    if (incomingToGoal) {
+      const tToLine = Math.abs(goalX - this.ball.x) / Math.max(1, Math.abs(this.ball.vx));
+      const predY = clamp(this.ball.y + this.ball.vy * tToLine, -GOAL_HALF_W - 1.5, GOAL_HALF_W + 1.5);
+      const yDiff = predY - gk.y;
+
+      if (Math.abs(yDiff) > 0.9 && Math.abs(this.ball.x - goalX) < 16 && gk.actionLock <= 0) {
+        const diveSide = yDiff > 0 ? 1 : -1;
+        // Scale ONLY opponent GK by difficulty; keep user's own GK steady on player rating
+        const baseSkill = clamp(0.62 + (gk.def - 80) * 0.014, 0.56, 0.80);
+        const gkSkill =
+          gk.team === 1
+            ? this.difficulty === 'WORLD'
+              ? Math.min(0.92, baseSkill + 0.14)
+              : this.difficulty === 'AMATEUR'
+                ? Math.max(0.42, baseSkill - 0.24)
+                : baseSkill
+            : baseSkill;
+        if (Math.random() < gkSkill) {
+          const speedScale = clamp(Math.abs(yDiff) / 2.2, 0.55, 1.15);
+          this.triggerGKDive(gk, diveSide, speedScale);
+          return;
+        }
+      } else if (Math.abs(yDiff) <= 0.9) {
+        // Track right onto predicted line to catch/parry cleanly!
+        gk.vx = 0;
+        gk.vy = clamp(yDiff * 6.5, -5.8, 5.8);
+        gk.anim = 'gk_ready';
+        const lookX = this.ball.x - gk.x;
+        const lookY = this.ball.y - gk.y;
+        const ld = Math.hypot(lookX, lookY) || 1;
+        gk.fx = lookX / ld;
+        gk.fy = lookY / ld;
+        gk.dirIdx = angleToDirIndex(gk.fx, gk.fy, this.cam);
         return;
       }
     }
@@ -1224,7 +1355,15 @@ export class FootballEngine {
   updateFieldPlayerAI(p, dt, possessionTeam, isPresser) {
     const attDir = this.attackDir(p.team);
     const hasBall = this.ball.owner === p;
-    const baseMaxSpd = (5.7 + (p.spd - 70) * 0.075) * (this.difficulty === 'AMATEUR' && p.team === 1 ? 0.86 : this.difficulty === 'WORLD' && p.team === 1 ? 1.07 : 0.98);
+    const speedScale =
+      p.team === 1
+        ? this.difficulty === 'AMATEUR'
+          ? 0.85
+          : this.difficulty === 'WORLD'
+            ? 1.08
+            : 0.98
+        : 0.98;
+    const baseMaxSpd = (5.7 + (p.spd - 70) * 0.075) * speedScale;
 
     if (hasBall) {
       // AI Ball Carrier Decision Making
@@ -1234,7 +1373,7 @@ export class FootballEngine {
 
       // Shoot if in range with decent angle
       if (distToGoal < 23 && Math.abs(p.y) < 16 && p.aiDecisionTimer <= 0) {
-        this.performShot(p, 0.65 + Math.random() * 0.3);
+        this.performShot(p, 0.62 + Math.random() * 0.32);
         return;
       }
 
@@ -1291,8 +1430,9 @@ export class FootballEngine {
       p.dirIdx = angleToDirIndex(p.fx, p.fy, this.cam);
       p.anim = d > 6 ? 'sprint' : 'run';
 
-      // AI defender slide tackle chance if opponent has ball
-      if (p.team === 1 && this.ball.owner && this.ball.owner.team === 0 && d < 2.1 && Math.random() < 0.025) {
+      // Symmetric AI defender slide tackle chance when defending (60Hz-calibrated)
+      const tackleRate = p.team === 1 ? (this.difficulty === 'AMATEUR' ? 0.003 : this.difficulty === 'WORLD' ? 0.007 : 0.005) : !this.controlled ? 0.005 : 0;
+      if (tackleRate > 0 && this.ball.owner && this.ball.owner.team !== p.team && d < 1.85 && Math.random() < tackleRate) {
         this.performSlideTackle(p);
       }
       return;
@@ -1467,46 +1607,96 @@ export class FootballEngine {
       }
     });
 
-    // Player Ball Pickup / GK Save
+    // Symmetrical Closest-Player Ball Pickup / GK Save / Defender Block
     if (b.pickupCooldown <= 0 && (this.state === 'LIVE' || this.state === 'PENALTY' || this.state === 'SHOOTOUT')) {
-      for (const p of this.players) {
-        if (p.redCard || p.actionLock > 0.28) continue;
-        const reach = p.isGK ? (p.anim.startsWith('gk_dive') ? 1.85 : 1.35) : 0.95;
-        const maxZ = p.isGK ? 2.1 : 1.25;
-        if (b.z <= maxZ && dist2(p.x, p.y, b.x, b.y) < reach) {
-          if (this.state === 'PENALTY' || this.state === 'SHOOTOUT') {
-            if (p === this.penaltyContext?.gk) {
-              // Heroic penalty save!
-              b.vx = -b.vx * 0.35;
-              b.vy = (Math.random() - 0.5) * 6;
-              b.vz = 2.0;
-              b.pickupCooldown = 0.4;
-              sound.playKick(0.6);
-              sound.playCrowdCheer(0.8);
-              this.showBanner('WHAT A SAVE!', `${p.name} DENIES IT!`, 1.8);
-              if (this.state === 'SHOOTOUT') {
-                this.penaltyContext.resultTimer = 1.1;
-                setTimeout(() => {
-                  if (this.state === 'SHOOTOUT') this.advanceShootout(false);
-                }, 900);
-              }
-              return;
-            }
-          }
+      const ballSpeed = Math.hypot(b.vx, b.vy);
+      const isPenState = this.state === 'PENALTY' || this.state === 'SHOOTOUT';
+      let bestCandidate = null;
+      let bestRatio = 1.0;
 
-          b.owner = p;
+      for (const p of this.players) {
+        const isDivingGK = p.isGK && p.anim.startsWith('gk_dive');
+        if (p.redCard || (!isDivingGK && p.actionLock > 0.28)) continue;
+        const reach = p.isGK
+          ? isPenState
+            ? isDivingGK
+              ? 1.22
+              : 0.95
+            : isDivingGK
+              ? 2.25
+              : 1.55
+          : 0.95;
+        const maxZ = p.isGK ? 2.65 : 1.25;
+        if (b.z > maxZ) continue;
+        const d = dist2(p.x, p.y, b.x, b.y);
+        if (d < reach) {
+          const ratio = d / reach - (p.isGK ? 0.15 : 0);
+          if (ratio < bestRatio) {
+            bestRatio = ratio;
+            bestCandidate = p;
+          }
+        }
+      }
+
+      if (bestCandidate) {
+        const p = bestCandidate;
+        if (isPenState) {
+          if (p === this.penaltyContext?.gk) {
+            // Heroic penalty save!
+            b.vx = -b.vx * 0.35;
+            b.vy = (Math.random() - 0.5) * 6;
+            b.vz = 2.0;
+            b.pickupCooldown = 0.4;
+            sound.playKick(0.6);
+            sound.playCrowdCheer(0.8);
+            this.showBanner('WHAT A SAVE!', `${p.name} DENIES IT!`, 1.8);
+            if (this.state === 'SHOOTOUT') {
+              this.shootoutPending = { timer: 0.95, scored: false };
+            }
+            return;
+          }
+        }
+
+        // Defender block deflection on rocket shots in LIVE play (creates realistic corners & scrambles)
+        if (!p.isGK && this.state === 'LIVE' && ballSpeed > 18.5 && b.lastTouchTeam !== p.team && Math.random() < 0.55) {
+          const sideSign = b.y >= 0 ? 1 : -1;
+          b.vx = -b.vx * 0.35;
+          b.vy += sideSign * (5.5 + Math.random() * 5.0);
+          b.vz = 2.2 + Math.random() * 2.5;
           b.lastTouchTeam = p.team;
           b.lastTouchPlayer = p;
-          if (p.isGK) {
-            p.anim = 'gk_catch';
-            p.animTime = 0;
-            p.aiDecisionTimer = 0.75;
-            sound.playKick(0.25);
-          } else if (p.team === 0) {
-            this.controlled = p;
-          }
+          b.pickupCooldown = 0.26;
+          sound.playKick(0.45);
           return;
         }
+
+        // Fast shot GK parry creates realistic corners & rebounds!
+        if (p.isGK && this.state === 'LIVE' && ballSpeed > 17.0 && Math.random() < 0.58) {
+          const defDir = this.attackDir(p.team);
+          const sideSign = b.y >= 0 ? 1 : -1;
+          const behindLine = Math.random() < 0.48;
+          b.vx = behindLine ? -defDir * (7.5 + Math.random() * 4.0) : defDir * (7.0 + Math.random() * 4.5);
+          b.vy = sideSign * (6.5 + Math.random() * 5.5);
+          b.vz = 2.4 + Math.random() * 2.0;
+          b.lastTouchTeam = p.team;
+          b.lastTouchPlayer = p;
+          b.pickupCooldown = 0.35;
+          sound.playKick(0.55);
+          return;
+        }
+
+        b.owner = p;
+        b.lastTouchTeam = p.team;
+        b.lastTouchPlayer = p;
+        if (p.isGK) {
+          p.anim = 'gk_catch';
+          p.animTime = 0;
+          p.aiDecisionTimer = 0.75;
+          sound.playKick(0.25);
+        } else if (p.team === 0 && this.controlled !== null) {
+          this.controlled = p;
+        }
+        return;
       }
     }
 
@@ -1525,6 +1715,11 @@ export class FootballEngine {
             this.setupCornerKick(attTeam, b.y >= 0 ? 1 : -1);
           }
           return;
+        } else if (this.penaltyContext && !this.penaltyContext.missHandled) {
+          this.penaltyContext.missHandled = true;
+          this.penaltyContext.resultTimer = Math.min(this.penaltyContext.resultTimer, 0.75);
+          this.showBanner(b.z > GOAL_HEIGHT ? 'OVER THE BAR!' : 'WIDE!', '', 1.2);
+          sound.playWhistle('short');
         }
       }
       // Left Goal (-PITCH_HALF_L)
@@ -1540,6 +1735,11 @@ export class FootballEngine {
             this.setupCornerKick(attTeam, b.y >= 0 ? 1 : -1);
           }
           return;
+        } else if (this.penaltyContext && !this.penaltyContext.missHandled) {
+          this.penaltyContext.missHandled = true;
+          this.penaltyContext.resultTimer = Math.min(this.penaltyContext.resultTimer, 0.75);
+          this.showBanner(b.z > GOAL_HEIGHT ? 'OVER THE BAR!' : 'WIDE!', '', 1.2);
+          sound.playWhistle('short');
         }
       }
       // Sidelines (Throw-ins)
@@ -1581,11 +1781,8 @@ export class FootballEngine {
     if (this.state === 'SHOOTOUT') {
       this.showBanner('GOAL!', `${this.penaltyContext?.kicker?.name || 'STRIKER'} SCORES!`, 1.4);
       this.state = 'GOAL';
-      setTimeout(() => {
-        if (this.subMode === 'PENALTY_SHOOTOUT' && this.state !== 'FULLTIME') {
-          this.advanceShootout(true);
-        }
-      }, 1300);
+      this.stateTimer = 1.35;
+      this.shootoutPending = { timer: 1.35, scored: true };
       return;
     }
 
