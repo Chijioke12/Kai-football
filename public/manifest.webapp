@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "name": "Real Pro Football 11",
+  "subtitle": "11v11 Isometric Football",
+  "description": "11v11 portrait isometric cartoon-toy football game built for KaiOS with 25,000+ pre-rendered sprite frames and OGG audio.",
+  "launch_path": "/index.html",
+  "type": "web",
+  "fullscreen": true,
+  "orientation": ["portrait-primary"],
+  "cursor": false,
+  "origin": "app://real-pro-football-kai",
+  "icons": {
+    "56": "/icons/icon-56.png",
+    "112": "/icons/icon-112.png",
+    "128": "/icons/icon-128.png",
+    "512": "/icons/icon-512.png"
+  },
+  "developer": {
+    "name": "Kai Pro 11",
+    "url": "https://ais-pre-2c6r6lxsrjios55ti4qq2g-930064055491.europe-west2.run.app"
+  },
+  "default_locale": "en-US",
+  "locales": {
+    "en-US": {
+      "name": "Real Pro Football 11",
+      "subtitle": "11v11 Isometric Football",
+      "description": "11v11 portrait isometric cartoon-toy football game built for KaiOS."
+    }
+  }
+}

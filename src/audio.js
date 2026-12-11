@@ -16,6 +16,23 @@ const SOUND_FILES = {
   crowd_cheer: '/assets/audio/crowd_cheer.ogg',
 };
 
+function loadArrayBuffer(url) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'arraybuffer';
+    xhr.onload = () => {
+      if (xhr.status === 200 || xhr.status === 0) {
+        resolve(xhr.response);
+      } else {
+        reject(new Error(`HTTP ${xhr.status}`));
+      }
+    };
+    xhr.onerror = () => reject(new Error(`Failed ${url}`));
+    xhr.send();
+  });
+}
+
 class SoundEngine {
   constructor() {
     this.ctx = null;
@@ -33,13 +50,10 @@ class SoundEngine {
     await Promise.all(
       entries.map(async ([key, url]) => {
         try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const buf = await res.arrayBuffer();
-            this.rawBuffers.set(key, buf);
-          }
+          const buf = await loadArrayBuffer(url);
+          if (buf) this.rawBuffers.set(key, buf);
         } catch {
-          // Non-fatal if offline/blocked
+          // Non-fatal if blocked
         } finally {
           loaded++;
           if (onProgress) onProgress(loaded, total);

@@ -9,13 +9,17 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "generate:assets": "node scripts/generate-assets.mjs"
+    "generate:assets": "node scripts/generate-assets.mjs",
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "package:omnisd": "npm run build && node scripts/package-omnisd.mjs"
   },
   "dependencies": {
     "vite": "^8.3.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "@vitejs/plugin-legacy": "^8.2.5",
+    "terser": "^5.51.4",
     "typescript": "^7.0.2"
   }
 }
