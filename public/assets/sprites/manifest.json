@@ -1,0 +1,212 @@
+{
+  "frameWidth": 42,
+  "frameHeight": 50,
+  "anchorX": 21,
+  "anchorY": 41,
+  "directions": 8,
+  "atlasCols": 36,
+  "totalFrames": 25016,
+  "anims": {
+    "idle": {
+      "frames": 6,
+      "speed": 6,
+      "loop": true
+    },
+    "walk": {
+      "frames": 10,
+      "speed": 12,
+      "loop": true
+    },
+    "run": {
+      "frames": 12,
+      "speed": 18,
+      "loop": true
+    },
+    "sprint": {
+      "frames": 12,
+      "speed": 24,
+      "loop": true
+    },
+    "dribble": {
+      "frames": 10,
+      "speed": 18,
+      "loop": true
+    },
+    "pass": {
+      "frames": 8,
+      "speed": 20,
+      "loop": false
+    },
+    "long_pass": {
+      "frames": 10,
+      "speed": 18,
+      "loop": false
+    },
+    "shoot": {
+      "frames": 12,
+      "speed": 22,
+      "loop": false
+    },
+    "tackle": {
+      "frames": 10,
+      "speed": 18,
+      "loop": false
+    },
+    "feint": {
+      "frames": 10,
+      "speed": 20,
+      "loop": false
+    },
+    "header": {
+      "frames": 10,
+      "speed": 18,
+      "loop": false
+    },
+    "gk_ready": {
+      "frames": 6,
+      "speed": 8,
+      "loop": true
+    },
+    "gk_dive_left": {
+      "frames": 10,
+      "speed": 20,
+      "loop": false
+    },
+    "gk_dive_right": {
+      "frames": 10,
+      "speed": 20,
+      "loop": false
+    },
+    "gk_catch": {
+      "frames": 8,
+      "speed": 16,
+      "loop": false
+    },
+    "celebrate": {
+      "frames": 12,
+      "speed": 15,
+      "loop": true
+    },
+    "stumble": {
+      "frames": 8,
+      "speed": 16,
+      "loop": false
+    }
+  },
+  "files": {
+    "lon_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168770,
+      "width": 1512,
+      "height": 1850
+    },
+    "lon_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168303,
+      "width": 1512,
+      "height": 1850
+    },
+    "lon_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 169510,
+      "width": 1512,
+      "height": 1850
+    },
+    "liv_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 167349,
+      "width": 1512,
+      "height": 1850
+    },
+    "liv_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 167476,
+      "width": 1512,
+      "height": 1850
+    },
+    "liv_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 169660,
+      "width": 1512,
+      "height": 1850
+    },
+    "mad_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 167793,
+      "width": 1512,
+      "height": 1850
+    },
+    "mad_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 167766,
+      "width": 1512,
+      "height": 1850
+    },
+    "mad_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 169910,
+      "width": 1512,
+      "height": 1850
+    },
+    "mil_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168621,
+      "width": 1512,
+      "height": 1850
+    },
+    "mil_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168479,
+      "width": 1512,
+      "height": 1850
+    },
+    "mil_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 170285,
+      "width": 1512,
+      "height": 1850
+    },
+    "mun_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168481,
+      "width": 1512,
+      "height": 1850
+    },
+    "mun_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 168321,
+      "width": 1512,
+      "height": 1850
+    },
+    "mun_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 170554,
+      "width": 1512,
+      "height": 1850
+    },
+    "par_0.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 167041,
+      "width": 1512,
+      "height": 1850
+    },
+    "par_1.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 166657,
+      "width": 1512,
+      "height": 1850
+    },
+    "par_gk.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 169865,
+      "width": 1512,
+      "height": 1850
+    },
+    "ref.png": {
+      "totalFrames": 1312,
+      "sizeBytes": 164545,
+      "width": 1512,
+      "height": 1850
+    }
+  }
+}

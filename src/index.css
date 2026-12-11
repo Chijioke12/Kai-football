@@ -1,0 +1,393 @@
+:root {
+  --bg-studio: #0b0f14;
+  --bg-chassis: #181f28;
+  --bg-chassis-edge: #27313f;
+  --bg-key: #202833;
+  --bg-key-hover: #2c3746;
+  --bg-key-active: #ff5a1f;
+  --text-light: #f3f6fa;
+  --text-muted: #8b9bb0;
+  --accent-orange: #ff5a1f;
+  --accent-blue: #38bdf8;
+  --screen-border: #05080c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #16202c 0%, #090d12 75%);
+  color: var(--text-light);
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+/* Portrait handheld chassis for desktop & touch screens */
+.kai-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 390px;
+  height: 100%;
+  max-height: 820px;
+  background: linear-gradient(170deg, #212a36 0%, #141a22 55%, #0f141b 100%);
+  border: 2px solid #2e3a4a;
+  border-radius: 26px;
+  padding: 10px 14px 12px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.kai-shell.fullscreen-mode {
+  max-width: 540px;
+  max-height: 100%;
+  border-radius: 12px;
+  padding: 6px;
+}
+
+.kai-top-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  flex-shrink: 0;
+}
+
+.kai-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9bb0c9;
+}
+
+.kai-speaker {
+  width: 46px;
+  height: 5px;
+  border-radius: 99px;
+  background: #0a0e13;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.kai-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kai-mini-btn {
+  background: #252f3d;
+  color: #d6e1ee;
+  border: 1px solid #38465a;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, transform 100ms ease;
+}
+
+.kai-mini-btn:hover {
+  background: #313e50;
+}
+
+.kai-mini-btn:active {
+  transform: scale(0.96);
+}
+
+/* Portrait Game Screen (3:4 authentic feature-phone aspect) */
+.screen-bezel {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #05070a;
+  border: 3px solid #090d12;
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+  position: relative;
+  overflow: hidden;
+}
+
+.game-canvas-wrap {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+canvas#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #173a13;
+  border-radius: 4px;
+  touch-action: none;
+}
+
+/* Softkey Bar right below screen */
+.kai-softkeys {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+
+.soft-btn {
+  background: linear-gradient(180deg, #2b3646 0%, #1d2530 100%);
+  color: #edf2f7;
+  border: 1px solid #3c4b5f;
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.soft-btn:active,
+.soft-btn.pressed {
+  background: var(--accent-orange);
+  color: #fff;
+  border-color: #ff8c5a;
+}
+
+.soft-btn.soft-center {
+  background: linear-gradient(180deg, #e04d16 0%, #b8380b 100%);
+  border-color: #ff7a47;
+}
+
+/* KaiOS Keypad Section */
+.kai-keypad {
+  width: 100%;
+  margin-top: 7px;
+  display: grid;
+  grid-template-columns: 1.05fr 1.35fr;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.kai-shell.fullscreen-mode .kai-keypad,
+.kai-shell.fullscreen-mode .kai-softkeys {
+  display: none;
+}
+
+/* D-Pad */
+.dpad {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  margin: 0 auto;
+  background: radial-gradient(circle, #18202a 0%, #10151c 100%);
+  border-radius: 50%;
+  border: 2px solid #2e3b4d;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.dpad-btn {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #3a495e;
+  background: linear-gradient(180deg, #2b3747 0%, #1d2531 100%);
+  color: #dbe6f3;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dpad-btn:active,
+.dpad-btn.pressed {
+  background: var(--accent-orange);
+  color: #fff;
+}
+
+.dpad-up {
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dpad-down {
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dpad-left {
+  left: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.dpad-right {
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.dpad-ok {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #3c4c62 0%, #232d3b 100%);
+  font-size: 11px;
+  border-color: #546985;
+}
+
+/* Numeric Action Grid */
+.numgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.num-btn {
+  background: linear-gradient(180deg, #27313f 0%, #1a212b 100%);
+  border: 1px solid #354356;
+  border-radius: 7px;
+  padding: 5px 2px;
+  color: #e6eef8;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+
+.num-btn .k-main {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.num-btn .k-sub {
+  font-size: 8px;
+  font-weight: 700;
+  color: #9cb0c9;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.num-btn.k-action {
+  border-color: #4b617d;
+}
+
+.num-btn.k-shoot {
+  background: linear-gradient(180deg, #3b2824 0%, #271a17 100%);
+  border-color: #87402b;
+}
+
+.num-btn.k-shoot .k-sub {
+  color: #ff9c78;
+}
+
+.num-btn.k-pass {
+  background: linear-gradient(180deg, #1f3344 0%, #152431 100%);
+  border-color: #366a91;
+}
+
+.num-btn.k-pass .k-sub {
+  color: #7cc9ff;
+}
+
+.num-btn:active,
+.num-btn.pressed {
+  background: var(--accent-orange);
+  color: #fff;
+  border-color: #ff8c5a;
+}
+
+.num-btn:active .k-sub,
+.num-btn.pressed .k-sub {
+  color: #fff;
+}
+
+.key-hint-bar {
+  width: 100%;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+/* Native KaiOS 240x320 / 320x480 hardware screen adaptation */
+@media (max-width: 340px) and (max-height: 400px) {
+  #app {
+    padding: 0;
+  }
+  .kai-shell {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    max-width: 100%;
+    max-height: 100%;
+    background: #000;
+  }
+  .kai-top-strip,
+  .kai-softkeys,
+  .kai-keypad,
+  .key-hint-bar {
+    display: none !important;
+  }
+  .screen-bezel {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  canvas#game-canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+}
