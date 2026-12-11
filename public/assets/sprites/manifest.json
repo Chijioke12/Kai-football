@@ -1,11 +1,56 @@
 {
-  "frameWidth": 42,
-  "frameHeight": 50,
-  "anchorX": 21,
-  "anchorY": 41,
+  "frameWidth": 38,
+  "frameHeight": 48,
+  "anchorX": 19,
+  "anchorY": 39,
   "directions": 8,
-  "atlasCols": 36,
+  "atlasCols": 20,
   "totalFrames": 25016,
+  "pngCount": 98,
+  "chunks": [
+    {
+      "id": "c0",
+      "anims": [
+        "idle",
+        "walk",
+        "run"
+      ]
+    },
+    {
+      "id": "c1",
+      "anims": [
+        "sprint",
+        "dribble",
+        "pass"
+      ]
+    },
+    {
+      "id": "c2",
+      "anims": [
+        "long_pass",
+        "shoot",
+        "tackle"
+      ]
+    },
+    {
+      "id": "c3",
+      "anims": [
+        "feint",
+        "header",
+        "stumble",
+        "celebrate"
+      ]
+    },
+    {
+      "id": "c4",
+      "anims": [
+        "gk_ready",
+        "gk_catch",
+        "gk_dive_left",
+        "gk_dive_right"
+      ]
+    }
+  ],
   "anims": {
     "idle": {
       "frames": 6,
@@ -93,120 +138,785 @@
       "loop": false
     }
   },
-  "files": {
-    "lon_0.png": {
+  "kits": {
+    "lon_0": {
       "totalFrames": 1312,
-      "sizeBytes": 168770,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 257830,
+      "chunks": {
+        "c0": {
+          "filename": "lon_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42409
+        },
+        "c1": {
+          "filename": "lon_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 51363
+        },
+        "c2": {
+          "filename": "lon_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56542
+        },
+        "c3": {
+          "filename": "lon_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62545
+        },
+        "c4": {
+          "filename": "lon_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44971
+        }
+      }
     },
-    "lon_1.png": {
+    "lon_1": {
       "totalFrames": 1312,
-      "sizeBytes": 168303,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 255330,
+      "chunks": {
+        "c0": {
+          "filename": "lon_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42067
+        },
+        "c1": {
+          "filename": "lon_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50799
+        },
+        "c2": {
+          "filename": "lon_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55952
+        },
+        "c3": {
+          "filename": "lon_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62120
+        },
+        "c4": {
+          "filename": "lon_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44392
+        }
+      }
     },
-    "lon_gk.png": {
+    "lon_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 169510,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 256237,
+      "chunks": {
+        "c0": {
+          "filename": "lon_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41896
+        },
+        "c1": {
+          "filename": "lon_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 51169
+        },
+        "c2": {
+          "filename": "lon_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56291
+        },
+        "c3": {
+          "filename": "lon_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62019
+        },
+        "c4": {
+          "filename": "lon_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44862
+        }
+      }
     },
-    "liv_0.png": {
+    "liv_0": {
       "totalFrames": 1312,
-      "sizeBytes": 167349,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 253019,
+      "chunks": {
+        "c0": {
+          "filename": "liv_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41614
+        },
+        "c1": {
+          "filename": "liv_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50457
+        },
+        "c2": {
+          "filename": "liv_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55231
+        },
+        "c3": {
+          "filename": "liv_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61461
+        },
+        "c4": {
+          "filename": "liv_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44256
+        }
+      }
     },
-    "liv_1.png": {
+    "liv_1": {
       "totalFrames": 1312,
-      "sizeBytes": 167476,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 251283,
+      "chunks": {
+        "c0": {
+          "filename": "liv_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41361
+        },
+        "c1": {
+          "filename": "liv_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 49963
+        },
+        "c2": {
+          "filename": "liv_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55074
+        },
+        "c3": {
+          "filename": "liv_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 60908
+        },
+        "c4": {
+          "filename": "liv_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 43977
+        }
+      }
     },
-    "liv_gk.png": {
+    "liv_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 169660,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 256797,
+      "chunks": {
+        "c0": {
+          "filename": "liv_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42151
+        },
+        "c1": {
+          "filename": "liv_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 51076
+        },
+        "c2": {
+          "filename": "liv_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56401
+        },
+        "c3": {
+          "filename": "liv_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62417
+        },
+        "c4": {
+          "filename": "liv_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44752
+        }
+      }
     },
-    "mad_0.png": {
+    "mad_0": {
       "totalFrames": 1312,
-      "sizeBytes": 167793,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 255873,
+      "chunks": {
+        "c0": {
+          "filename": "mad_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42266
+        },
+        "c1": {
+          "filename": "mad_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50771
+        },
+        "c2": {
+          "filename": "mad_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55950
+        },
+        "c3": {
+          "filename": "mad_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62186
+        },
+        "c4": {
+          "filename": "mad_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44700
+        }
+      }
     },
-    "mad_1.png": {
+    "mad_1": {
       "totalFrames": 1312,
-      "sizeBytes": 167766,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 254774,
+      "chunks": {
+        "c0": {
+          "filename": "mad_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42018
+        },
+        "c1": {
+          "filename": "mad_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50570
+        },
+        "c2": {
+          "filename": "mad_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55768
+        },
+        "c3": {
+          "filename": "mad_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61898
+        },
+        "c4": {
+          "filename": "mad_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44520
+        }
+      }
     },
-    "mad_gk.png": {
+    "mad_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 169910,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 255103,
+      "chunks": {
+        "c0": {
+          "filename": "mad_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41849
+        },
+        "c1": {
+          "filename": "mad_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50813
+        },
+        "c2": {
+          "filename": "mad_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56120
+        },
+        "c3": {
+          "filename": "mad_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61822
+        },
+        "c4": {
+          "filename": "mad_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44499
+        }
+      }
     },
-    "mil_0.png": {
+    "mil_0": {
       "totalFrames": 1312,
-      "sizeBytes": 168621,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 254511,
+      "chunks": {
+        "c0": {
+          "filename": "mil_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41616
+        },
+        "c1": {
+          "filename": "mil_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50616
+        },
+        "c2": {
+          "filename": "mil_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55946
+        },
+        "c3": {
+          "filename": "mil_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61655
+        },
+        "c4": {
+          "filename": "mil_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44678
+        }
+      }
     },
-    "mil_1.png": {
+    "mil_1": {
       "totalFrames": 1312,
-      "sizeBytes": 168479,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 252167,
+      "chunks": {
+        "c0": {
+          "filename": "mil_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41190
+        },
+        "c1": {
+          "filename": "mil_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 49952
+        },
+        "c2": {
+          "filename": "mil_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55572
+        },
+        "c3": {
+          "filename": "mil_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61316
+        },
+        "c4": {
+          "filename": "mil_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44137
+        }
+      }
     },
-    "mil_gk.png": {
+    "mil_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 170285,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 257124,
+      "chunks": {
+        "c0": {
+          "filename": "mil_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41960
+        },
+        "c1": {
+          "filename": "mil_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 51177
+        },
+        "c2": {
+          "filename": "mil_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56675
+        },
+        "c3": {
+          "filename": "mil_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62401
+        },
+        "c4": {
+          "filename": "mil_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44911
+        }
+      }
     },
-    "mun_0.png": {
+    "mun_0": {
       "totalFrames": 1312,
-      "sizeBytes": 168481,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 253172,
+      "chunks": {
+        "c0": {
+          "filename": "mun_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41592
+        },
+        "c1": {
+          "filename": "mun_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50389
+        },
+        "c2": {
+          "filename": "mun_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 55305
+        },
+        "c3": {
+          "filename": "mun_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61518
+        },
+        "c4": {
+          "filename": "mun_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44368
+        }
+      }
     },
-    "mun_1.png": {
+    "mun_1": {
       "totalFrames": 1312,
-      "sizeBytes": 168321,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 250443,
+      "chunks": {
+        "c0": {
+          "filename": "mun_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41191
+        },
+        "c1": {
+          "filename": "mun_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 49849
+        },
+        "c2": {
+          "filename": "mun_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 54653
+        },
+        "c3": {
+          "filename": "mun_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61027
+        },
+        "c4": {
+          "filename": "mun_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 43723
+        }
+      }
     },
-    "mun_gk.png": {
+    "mun_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 170554,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 258531,
+      "chunks": {
+        "c0": {
+          "filename": "mun_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 42470
+        },
+        "c1": {
+          "filename": "mun_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 51541
+        },
+        "c2": {
+          "filename": "mun_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56800
+        },
+        "c3": {
+          "filename": "mun_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 62634
+        },
+        "c4": {
+          "filename": "mun_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 45086
+        }
+      }
     },
-    "par_0.png": {
+    "par_0": {
       "totalFrames": 1312,
-      "sizeBytes": 167041,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 251144,
+      "chunks": {
+        "c0": {
+          "filename": "par_0_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41218
+        },
+        "c1": {
+          "filename": "par_0_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50199
+        },
+        "c2": {
+          "filename": "par_0_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 54988
+        },
+        "c3": {
+          "filename": "par_0_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 60988
+        },
+        "c4": {
+          "filename": "par_0_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 43751
+        }
+      }
     },
-    "par_1.png": {
+    "par_1": {
       "totalFrames": 1312,
-      "sizeBytes": 166657,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 248296,
+      "chunks": {
+        "c0": {
+          "filename": "par_1_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 40757
+        },
+        "c1": {
+          "filename": "par_1_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 49583
+        },
+        "c2": {
+          "filename": "par_1_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 54243
+        },
+        "c3": {
+          "filename": "par_1_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 60349
+        },
+        "c4": {
+          "filename": "par_1_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 43364
+        }
+      }
     },
-    "par_gk.png": {
+    "par_gk": {
       "totalFrames": 1312,
-      "sizeBytes": 169865,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 254890,
+      "chunks": {
+        "c0": {
+          "filename": "par_gk_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 41788
+        },
+        "c1": {
+          "filename": "par_gk_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 50772
+        },
+        "c2": {
+          "filename": "par_gk_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 56001
+        },
+        "c3": {
+          "filename": "par_gk_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 61870
+        },
+        "c4": {
+          "filename": "par_gk_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 44459
+        }
+      }
     },
-    "ref.png": {
+    "ref": {
       "totalFrames": 1312,
-      "sizeBytes": 164545,
-      "width": 1512,
-      "height": 1850
+      "sizeBytes": 244294,
+      "chunks": {
+        "c0": {
+          "filename": "ref_c0.png",
+          "frames": 224,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 39893
+        },
+        "c1": {
+          "filename": "ref_c1.png",
+          "frames": 240,
+          "width": 760,
+          "height": 576,
+          "sizeBytes": 48864
+        },
+        "c2": {
+          "filename": "ref_c2.png",
+          "frames": 256,
+          "width": 760,
+          "height": 624,
+          "sizeBytes": 53820
+        },
+        "c3": {
+          "filename": "ref_c3.png",
+          "frames": 320,
+          "width": 760,
+          "height": 768,
+          "sizeBytes": 58782
+        },
+        "c4": {
+          "filename": "ref_c4.png",
+          "frames": 272,
+          "width": 760,
+          "height": 672,
+          "sizeBytes": 42935
+        }
+      }
     }
   }
 }

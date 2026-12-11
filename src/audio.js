@@ -1,19 +1,19 @@
 // Preloaded OGG Audio Engine using Web Audio API + HTMLAudioElement fallback
 
 const SOUND_FILES = {
-  blip: '/assets/audio/blip.ogg',
-  confirm: '/assets/audio/confirm.ogg',
-  back: '/assets/audio/back.ogg',
-  pass: '/assets/audio/pass.ogg',
-  kick_long: '/assets/audio/kick_long.ogg',
-  shoot: '/assets/audio/shoot.ogg',
-  post: '/assets/audio/post.ogg',
-  net: '/assets/audio/net.ogg',
-  whistle_short: '/assets/audio/whistle_short.ogg',
-  whistle_foul: '/assets/audio/whistle_foul.ogg',
-  whistle_half: '/assets/audio/whistle_half.ogg',
-  whistle_full: '/assets/audio/whistle_full.ogg',
-  crowd_cheer: '/assets/audio/crowd_cheer.ogg',
+  blip: './assets/audio/blip.ogg',
+  confirm: './assets/audio/confirm.ogg',
+  back: './assets/audio/back.ogg',
+  pass: './assets/audio/pass.ogg',
+  kick_long: './assets/audio/kick_long.ogg',
+  shoot: './assets/audio/shoot.ogg',
+  post: './assets/audio/post.ogg',
+  net: './assets/audio/net.ogg',
+  whistle_short: './assets/audio/whistle_short.ogg',
+  whistle_foul: './assets/audio/whistle_foul.ogg',
+  whistle_half: './assets/audio/whistle_half.ogg',
+  whistle_full: './assets/audio/whistle_full.ogg',
+  crowd_cheer: './assets/audio/crowd_cheer.ogg',
 };
 
 function loadArrayBuffer(url) {

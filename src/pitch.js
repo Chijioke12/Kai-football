@@ -17,17 +17,18 @@ const CACHE_W = 1440;
 const CACHE_H = 900;
 const CACHE_CX = 720;
 const CACHE_CY = 460;
+const CACHE_SCALE = 0.5; // Render pitch cache at 0.5x (1440x900 max) and upscale 2x for KaiOS RAM safety & J2ME crisp turf
 
 export class IsometricCamera {
   constructor() {
     this.wx = 0;
     this.wy = 0;
-    this.ppm = 6.6;
+    this.ppm = 16.0;
     this.theta = -0.44;
     this.cosT = Math.cos(this.theta);
     this.sinT = Math.sin(this.theta);
-    this.squash = 0.56;
-    this.zScale = 6.3;
+    this.squash = 0.55;
+    this.zScale = 14.2;
     this.shakeTime = 0;
     this.shakeMag = 0;
     this.shakeOx = 0;
@@ -115,13 +116,13 @@ export class StadiumRenderer {
     if (this.netRipple.right.time > 0) this.netRipple.right.time = Math.max(0, this.netRipple.right.time - dt);
   }
 
-  // Project relative to static cache center (cam at 0,0)
+  // Project relative to static cache center (cam at 0,0) scaled by CACHE_SCALE
   staticToCache(cam, wx, wy, wz = 0) {
     const rx = wx * cam.cosT - wy * cam.sinT;
     const ry = wx * cam.sinT + wy * cam.cosT;
     return {
-      x: CACHE_CX + rx * cam.ppm,
-      y: CACHE_CY + ry * cam.squash * cam.ppm - wz * cam.zScale,
+      x: CACHE_CX + rx * cam.ppm * CACHE_SCALE,
+      y: CACHE_CY + (ry * cam.squash * cam.ppm - wz * cam.zScale) * CACHE_SCALE,
     };
   }
 
@@ -268,7 +269,7 @@ export class StadiumRenderer {
             const fy = y1 + (y2 - y1) * frac + ny * dist;
             const sp = this.staticToCache(cam, fx, fy, z);
             const seed = (i * 17 + tier * 31) & 15;
-            this.sprites.drawCrowdFan(ctx, seed, (i + tier) % 2 === 0 ? 0 : 1, sp.x, sp.y, 0.95);
+            this.sprites.drawCrowdFan(ctx, seed, (i + tier) % 2 === 0 ? 0 : 1, sp.x, sp.y, 0.72);
             if ((i + tier) % 5 === 0) {
               this.standAnchors.push({ wx: fx, wy: fy, wz: z, seed });
             }
@@ -285,7 +286,7 @@ export class StadiumRenderer {
 
     // Pitch Lines
     const lineCol = '#f2f7f2';
-    const lw = 1.65;
+    const lw = 1.25;
 
     this.drawPolyStatic(
       ctx,
@@ -398,39 +399,51 @@ export class StadiumRenderer {
   drawPitchAndStadium(ctx, cam) {
     const cache = this.ensurePitchCache(cam);
 
-    const camCacheX = CACHE_CX + (cam.wx * cam.cosT - cam.wy * cam.sinT) * cam.ppm;
-    const camCacheY = CACHE_CY + (cam.wx * cam.sinT + cam.wy * cam.cosT) * cam.squash * cam.ppm;
-    const srcX = Math.round(camCacheX - CANVAS_W * 0.5 - cam.shakeOx);
-    const srcY = Math.round(camCacheY - CANVAS_H * 0.52 - cam.shakeOy);
+    const viewW = CANVAS_W * CACHE_SCALE;
+    const viewH = CANVAS_H * CACHE_SCALE;
+    const camCacheX = CACHE_CX + (cam.wx * cam.cosT - cam.wy * cam.sinT) * cam.ppm * CACHE_SCALE;
+    const camCacheY = CACHE_CY + (cam.wx * cam.sinT + cam.wy * cam.cosT) * cam.squash * cam.ppm * CACHE_SCALE;
+    const srcX = Math.round(camCacheX - viewW * 0.5 - cam.shakeOx * CACHE_SCALE);
+    const srcY = Math.round(camCacheY - viewH * 0.52 - cam.shakeOy * CACHE_SCALE);
 
-    // Clamp source rect cleanly within cache bounds
-    if (srcX >= 0 && srcY >= 0 && srcX + CANVAS_W <= CACHE_W && srcY + CANVAS_H <= CACHE_H) {
-      ctx.drawImage(cache, srcX, srcY, CANVAS_W, CANVAS_H, 0, 0, CANVAS_W, CANVAS_H);
+    // Draw 0.5x pitchCache scaled 2x to screen for zero extra KaiOS RAM & authentic J2ME turf pixels
+    if (srcX >= 0 && srcY >= 0 && srcX + viewW <= CACHE_W && srcY + viewH <= CACHE_H) {
+      ctx.drawImage(cache, srcX, srcY, viewW, viewH, 0, 0, CANVAS_W, CANVAS_H);
     } else {
       ctx.fillStyle = '#2d6812';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
       const sx = Math.max(0, srcX);
       const sy = Math.max(0, srcY);
-      const sw = Math.min(CACHE_W - sx, CANVAS_W - (sx - srcX));
-      const sh = Math.min(CACHE_H - sy, CANVAS_H - (sy - srcY));
+      const sw = Math.min(CACHE_W - sx, viewW - (sx - srcX));
+      const sh = Math.min(CACHE_H - sy, viewH - (sy - srcY));
       if (sw > 0 && sh > 0) {
-        ctx.drawImage(cache, sx, sy, sw, sh, sx - srcX, sy - srcY, sw, sh);
+        ctx.drawImage(
+          cache,
+          sx,
+          sy,
+          sw,
+          sh,
+          Math.round((sx - srcX) / CACHE_SCALE),
+          Math.round((sy - srcY) / CACHE_SCALE),
+          Math.round(sw / CACHE_SCALE),
+          Math.round(sh / CACHE_SCALE)
+        );
       }
     }
 
-    // Animated crowd excitement wave only during big moments (super light: <= 20 fans)
+    // Animated crowd excitement wave only during big moments
     if (this.crowdExcitement > 0.35 && this.sprites.crowdImg) {
       for (let i = 0; i < this.standAnchors.length; i++) {
         const a = this.standAnchors[i];
         const sp = cam.worldToScreen(a.wx, a.wy, a.wz);
-        if (sp.x < -10 || sp.x > CANVAS_W + 10 || sp.y < -12 || sp.y > CANVAS_H + 14) continue;
+        if (sp.x < -16 || sp.x > CANVAS_W + 16 || sp.y < -20 || sp.y > CANVAS_H + 22) continue;
         const frame = Math.floor(this.crowdTime + a.seed * 0.7) % 4;
-        this.sprites.drawCrowdFan(ctx, a.seed, frame, sp.x, sp.y, 0.95);
+        this.sprites.drawCrowdFan(ctx, a.seed, frame, sp.x, sp.y, 1.44);
       }
     }
 
     // 4 Corner Flags (only drawn if visible)
-    const flagWaving = Math.sin(this.crowdTime * 1.4) * 1.6;
+    const flagWaving = Math.sin(this.crowdTime * 1.4) * 2.2;
     const corners = [
       [-PITCH_HALF_L, -PITCH_HALF_W],
       [PITCH_HALF_L, -PITCH_HALF_W],
@@ -440,10 +453,10 @@ export class StadiumRenderer {
     for (let i = 0; i < 4; i++) {
       const [fx, fy] = corners[i];
       const b = cam.worldToScreen(fx, fy, 0);
-      if (b.x < -12 || b.x > CANVAS_W + 12 || b.y < -18 || b.y > CANVAS_H + 12) continue;
+      if (b.x < -18 || b.x > CANVAS_W + 18 || b.y < -32 || b.y > CANVAS_H + 18) continue;
       const t = cam.worldToScreen(fx, fy, 1.3);
       ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(b.x, b.y);
       ctx.lineTo(t.x, t.y);
@@ -452,8 +465,8 @@ export class StadiumRenderer {
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.moveTo(t.x, t.y);
-      ctx.lineTo(t.x + 5, t.y + 1.5 + flagWaving * 0.4);
-      ctx.lineTo(t.x, t.y + 3.5);
+      ctx.lineTo(t.x + 9, t.y + 3 + flagWaving * 0.5);
+      ctx.lineTo(t.x, t.y + 7);
       ctx.closePath();
       ctx.fill();
     }
@@ -464,8 +477,8 @@ export class StadiumRenderer {
 
     const isRight = side === 'right';
     const gx = isRight ? PITCH_HALF_L : -PITCH_HALF_L;
-    const gw = 112;
-    const gh = 84;
+    const gw = 204;
+    const gh = 148;
     const c = document.createElement('canvas');
     c.width = gw;
     c.height = gh;
@@ -505,8 +518,8 @@ export class StadiumRenderer {
 
     const drawNetPanel = (p00, p10, p11, p01, cols, rows) => {
       const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-      ctx.strokeStyle = 'rgba(240, 246, 252, 0.72)';
-      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = 'rgba(240, 246, 252, 0.78)';
+      ctx.lineWidth = 1.05;
       ctx.beginPath();
       for (let i = 0; i <= cols; i++) {
         const u = i / cols;
@@ -533,10 +546,10 @@ export class StadiumRenderer {
     const backBotY = yBot - 0.3;
     const backH = h * 0.92;
 
-    drawNetPanel([bx, backTopY, backH], [bx, backBotY, backH], [bx, backBotY, 0], [bx, backTopY, 0], 11, 5);
-    drawNetPanel([gx, yTop, h], [gx, yBot, h], [bx, backBotY, backH], [bx, backTopY, backH], 11, 4);
-    drawNetPanel([gx, yTop, h], [bx, backTopY, backH], [bx, backTopY, 0], [gx, yTop, 0], 4, 5);
-    drawNetPanel([gx, yBot, h], [bx, backBotY, backH], [bx, backBotY, 0], [gx, yBot, 0], 4, 5);
+    drawNetPanel([bx, backTopY, backH], [bx, backBotY, backH], [bx, backBotY, 0], [bx, backTopY, 0], 16, 7);
+    drawNetPanel([gx, yTop, h], [gx, yBot, h], [bx, backBotY, backH], [bx, backTopY, backH], 16, 6);
+    drawNetPanel([gx, yTop, h], [bx, backTopY, backH], [bx, backTopY, 0], [gx, yTop, 0], 6, 7);
+    drawNetPanel([gx, yBot, h], [bx, backBotY, backH], [bx, backBotY, 0], [gx, yBot, 0], 6, 7);
 
     const drawSeg = (x1, y1, z1, x2, y2, z2, col, lw) => {
       const p1 = proj.worldToScreen(x1, y1, z1);
@@ -549,15 +562,15 @@ export class StadiumRenderer {
       ctx.stroke();
     };
 
-    drawSeg(bx, backTopY, 0, bx, backTopY, backH, '#cbd5e1', 1.6);
-    drawSeg(bx, backBotY, 0, bx, backBotY, backH, '#cbd5e1', 1.6);
-    drawSeg(bx, backTopY, backH, bx, backBotY, backH, '#cbd5e1', 1.6);
-    drawSeg(gx, yTop, h, bx, backTopY, backH, '#cbd5e1', 1.6);
-    drawSeg(gx, yBot, h, bx, backBotY, backH, '#cbd5e1', 1.6);
+    drawSeg(bx, backTopY, 0, bx, backTopY, backH, '#cbd5e1', 2.2);
+    drawSeg(bx, backBotY, 0, bx, backBotY, backH, '#cbd5e1', 2.2);
+    drawSeg(bx, backTopY, backH, bx, backBotY, backH, '#cbd5e1', 2.2);
+    drawSeg(gx, yTop, h, bx, backTopY, backH, '#cbd5e1', 2.2);
+    drawSeg(gx, yBot, h, bx, backBotY, backH, '#cbd5e1', 2.2);
 
     const drawPost = (x1, y1, z1, x2, y2, z2) => {
-      drawSeg(x1, y1, z1, x2, y2, z2, '#1e293b', 4.0);
-      drawSeg(x1, y1, z1, x2, y2, z2, '#ffffff', 2.4);
+      drawSeg(x1, y1, z1, x2, y2, z2, '#1e293b', 5.2);
+      drawSeg(x1, y1, z1, x2, y2, z2, '#ffffff', 3.2);
     };
     drawPost(gx, yTop, 0, gx, yTop, h);
     drawPost(gx, yBot, 0, gx, yBot, h);
@@ -568,7 +581,7 @@ export class StadiumRenderer {
     const isRight = side === 'right';
     const gx = isRight ? PITCH_HALF_L : -PITCH_HALF_L;
     const pCheck = cam.worldToScreen(gx, 0, 0);
-    if (pCheck.x < -90 || pCheck.x > CANVAS_W + 90 || pCheck.y < -80 || pCheck.y > CANVAS_H + 80) {
+    if (pCheck.x < -150 || pCheck.x > CANVAS_W + 150 || pCheck.y < -120 || pCheck.y > CANVAS_H + 120) {
       return;
     }
 

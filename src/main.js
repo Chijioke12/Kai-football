@@ -103,7 +103,7 @@ function ensureSpritesBaked() {
 let screen = 'LOADING'; // LOADING | TITLE | SETUP | CONTROLS | MATCH | PAUSE
 const preloadProgress = {
   spritesLoaded: 0,
-  spritesTotal: 22,
+  spritesTotal: sprites.getAssetList().length,
   framesLoaded: 0,
   audioLoaded: 0,
   audioTotal: 13,
@@ -629,7 +629,7 @@ window.addEventListener('error', (ev) => {
   fatalErr = ev.message || 'Unknown error';
 });
 
-// Download & preload all 22 PNG sprite sheets (25,016 frames) + 13 OGG audio clips
+// Download & preload all 98 PNG sprite chunks (25,016 frames) + 13 OGG audio clips
 Promise.all([
   sprites.preloadAll((loaded, total, frames) => {
     preloadProgress.spritesLoaded = loaded;
@@ -641,8 +641,9 @@ Promise.all([
     preloadProgress.audioTotal = total;
   }),
 ])
+  .then(() => sprites.bakeMatchSprites(TEAMS[setupState.homeIdx], TEAMS[setupState.awayIdx]))
   .then(() => {
-    ensureSpritesBaked();
+    spritesReady = true;
     screen = 'TITLE';
     updateSoftkeyLabels();
   })

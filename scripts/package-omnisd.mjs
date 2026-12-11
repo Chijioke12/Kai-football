@@ -53,6 +53,8 @@ dist_dir, app_zip, stage_dir, out_zip = sys.argv[1:5]
 
 with zipfile.ZipFile(app_zip, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for root, _, files in os.walk(dist_dir):
+        if 'aistudio' in root.split(os.sep):
+            continue
         for f in sorted(files):
             full = os.path.join(root, f)
             rel = os.path.relpath(full, dist_dir)

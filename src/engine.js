@@ -1629,7 +1629,7 @@ export class FootballEngine {
     for (const p of this.players) {
       if (p.redCard) continue;
       const scr = this.cam.worldToScreen(p.x, p.y, p.z);
-      if (scr.x < -30 || scr.x > CANVAS_W + 30 || scr.y < -30 || scr.y > CANVAS_H + 45) continue;
+      if (scr.x < -48 || scr.x > CANVAS_W + 48 || scr.y < -48 || scr.y > CANVAS_H + 68) continue;
 
       items.push({
         depth: this.cam.depthOf(p.x, p.y),
@@ -1637,17 +1637,17 @@ export class FootballEngine {
           // Ground shadow ellipse
           ctx.fillStyle = 'rgba(10, 22, 8, 0.42)';
           ctx.beginPath();
-          ctx.ellipse(scr.x, scr.y + 1, 7.2, 3.6, 0, 0, Math.PI * 2);
+          ctx.ellipse(scr.x, scr.y + 1.5, 10.5, 5.2, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          this.sprites.drawPlayer(ctx, p.atlasKey, p.anim, Math.floor(p.animTime), p.dirIdx, scr.x, scr.y, 0.92);
+          this.sprites.drawPlayer(ctx, p.atlasKey, p.anim, Math.floor(p.animTime), p.dirIdx, scr.x, scr.y, 1.42);
 
           // Red downward triangle over controlled player (matching Screenshot 5!)
           if (p === this.controlled) {
-            this.drawMarkerTriangle(ctx, scr.x, scr.y - 36, '#ef4444');
+            this.drawMarkerTriangle(ctx, scr.x, scr.y - 54, '#ef4444');
           } else if (p === this.passTarget) {
             // Yellow downward triangle over pass target!
-            this.drawMarkerTriangle(ctx, scr.x, scr.y - 36, '#facc15');
+            this.drawMarkerTriangle(ctx, scr.x, scr.y - 54, '#facc15');
           }
         },
       });
@@ -1657,15 +1657,15 @@ export class FootballEngine {
     {
       const r = this.referee;
       const scr = this.cam.worldToScreen(r.x, r.y, 0);
-      if (scr.x >= -30 && scr.x <= CANVAS_W + 30 && scr.y >= -30 && scr.y <= CANVAS_H + 45) {
+      if (scr.x >= -48 && scr.x <= CANVAS_W + 48 && scr.y >= -48 && scr.y <= CANVAS_H + 68) {
         items.push({
           depth: this.cam.depthOf(r.x, r.y),
           draw: () => {
             ctx.fillStyle = 'rgba(10, 22, 8, 0.36)';
             ctx.beginPath();
-            ctx.ellipse(scr.x, scr.y + 1, 6.8, 3.2, 0, 0, Math.PI * 2);
+            ctx.ellipse(scr.x, scr.y + 1.5, 9.8, 4.8, 0, 0, Math.PI * 2);
             ctx.fill();
-            this.sprites.drawPlayer(ctx, r.atlasKey, r.anim, Math.floor(r.animTime), r.dirIdx, scr.x, scr.y, 0.9);
+            this.sprites.drawPlayer(ctx, r.atlasKey, r.anim, Math.floor(r.animTime), r.dirIdx, scr.x, scr.y, 1.38);
           },
         });
       }
@@ -1682,9 +1682,9 @@ export class FootballEngine {
         draw: () => {
           ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           ctx.beginPath();
-          ctx.ellipse(gScr.x, gScr.y + 0.5, 4.2 * shadowScale, 2.2 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.ellipse(gScr.x, gScr.y + 1, 5.6 * shadowScale, 2.9 * shadowScale, 0, 0, Math.PI * 2);
           ctx.fill();
-          this.sprites.drawBall(ctx, bScr.x, bScr.y - 2, b.spin, 0.88);
+          this.sprites.drawBall(ctx, bScr.x, bScr.y - 3, b.spin, 1.12);
         },
       });
     }
@@ -1700,7 +1700,7 @@ export class FootballEngine {
       const s = this.cam.worldToScreen(pt.x, pt.y, pt.z);
       ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
       ctx.fillStyle = pt.col;
-      ctx.fillRect(Math.round(s.x), Math.round(s.y), 2.2, 2.2);
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), 3, 3);
     }
     ctx.globalAlpha = 1;
 

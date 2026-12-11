@@ -224,7 +224,7 @@ function encodePNG(rgba, width, height) {
     }
   }
 
-  const compressed = zlib.deflateSync(raw, { level: 6 });
+  const compressed = zlib.deflateSync(raw, { level: 9 });
   return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', compressed), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
@@ -325,11 +325,20 @@ function drawCircleSoft(buf, bw, bh, ox, oy, cx, cy, r, fill, stroke = INK, hiCo
 // ============================================================================
 // PART 3: SHARED KINEMATICS & ANIMATION DEFINITIONS
 // ============================================================================
-const FRAME_W = 42;
-const FRAME_H = 50;
-const ANCHOR_X = 21;
-const ANCHOR_Y = 41;
+const FRAME_W = 38;
+const FRAME_H = 48;
+const ANCHOR_X = 19;
+const ANCHOR_Y = 39;
 const DIRS = 8;
+const ATLAS_COLS = 20;
+
+const CHUNKS = [
+  { id: 'c0', anims: ['idle', 'walk', 'run'] },
+  { id: 'c1', anims: ['sprint', 'dribble', 'pass'] },
+  { id: 'c2', anims: ['long_pass', 'shoot', 'tackle'] },
+  { id: 'c3', anims: ['feint', 'header', 'stumble', 'celebrate'] },
+  { id: 'c4', anims: ['gk_ready', 'gk_catch', 'gk_dive_left', 'gk_dive_right'] },
+];
 
 const ANIMS = {
   idle: { frames: 6, speed: 6, loop: true },
@@ -775,19 +784,7 @@ function renderSpriteFrameToAtlas(buf, bw, bh, ox, oy, kit, anim, frameIndex, di
   for (let i = 0; i < drawables.length; i++) drawables[i].draw();
 }
 
-function generateAtlasPNG(filename, kit, skinHex, hairHex) {
-  const cols = 36;
-  let totalFrames = 0;
-  const animOffsets = {};
-  for (const name of ANIM_NAMES) {
-    animOffsets[name] = totalFrames;
-    totalFrames += ANIMS[name].frames * DIRS;
-  }
-  const rows = Math.ceil(totalFrames / cols);
-  const w = cols * FRAME_W;
-  const h = rows * FRAME_H;
-  const buf = new Uint8Array(w * h * 4);
-
+function generateAtlasChunks(prefix, kit, skinHex, hairHex) {
   const palette = {
     jerseyMain: hexToRgba(kit.primary, 1.0),
     jerseyShadow: hexToRgba(kit.primary, 0.74),
@@ -805,36 +802,59 @@ function generateAtlasPNG(filename, kit, skinHex, hairHex) {
     gloveCol: hexToRgba(kit.gloves || skinHex, 1.0),
   };
 
-  let idx = 0;
-  for (const name of ANIM_NAMES) {
-    const fCount = ANIMS[name].frames;
-    for (let d = 0; d < DIRS; d++) {
-      for (let f = 0; f < fCount; f++) {
-        const ox = (idx % cols) * FRAME_W;
-        const oy = Math.floor(idx / cols) * FRAME_H;
-        renderSpriteFrameToAtlas(buf, w, h, ox, oy, kit, name, f, d, palette);
-        idx++;
+  let totalFrames = 0;
+  let totalBytes = 0;
+  const chunkMeta = {};
+
+  for (const chunk of CHUNKS) {
+    let chunkFrames = 0;
+    for (const name of chunk.anims) {
+      chunkFrames += ANIMS[name].frames * DIRS;
+    }
+    const cols = ATLAS_COLS;
+    const rows = Math.ceil(chunkFrames / cols);
+    const w = cols * FRAME_W;
+    const h = rows * FRAME_H;
+    const buf = new Uint8Array(w * h * 4);
+
+    let idx = 0;
+    for (const name of chunk.anims) {
+      const fCount = ANIMS[name].frames;
+      for (let d = 0; d < DIRS; d++) {
+        for (let f = 0; f < fCount; f++) {
+          const ox = (idx % cols) * FRAME_W;
+          const oy = Math.floor(idx / cols) * FRAME_H;
+          renderSpriteFrameToAtlas(buf, w, h, ox, oy, kit, name, f, d, palette);
+          idx++;
+        }
       }
     }
+
+    const filename = `${prefix}_${chunk.id}.png`;
+    const outPath = path.join(SPRITE_DIR, filename);
+    const rawPath = outPath + '.raw.png';
+    const png = encodePNG(buf, w, h);
+    fs.writeFileSync(rawPath, png);
+    execFileSync('ffmpeg', [
+      '-y',
+      '-loglevel',
+      'error',
+      '-i',
+      rawPath,
+      '-vf',
+      'split[s0][s1];[s0]palettegen=max_colors=256:reserve_transparent=1[p];[s1][p]paletteuse=dither=none,format=rgba',
+      '-compression_level',
+      '9',
+      outPath,
+    ]);
+    fs.unlinkSync(rawPath);
+    const sizeBytes = fs.statSync(outPath).size;
+    totalFrames += chunkFrames;
+    totalBytes += sizeBytes;
+    chunkMeta[chunk.id] = { filename, frames: chunkFrames, width: w, height: h, sizeBytes };
   }
 
-  const outPath = path.join(SPRITE_DIR, filename);
-  const rawPath = outPath + '.raw.png';
-  const png = encodePNG(buf, w, h);
-  fs.writeFileSync(rawPath, png);
-  execFileSync('ffmpeg', [
-    '-y',
-    '-loglevel',
-    'error',
-    '-i',
-    rawPath,
-    '-vf',
-    'split[s0][s1];[s0]palettegen=max_colors=256:reserve_transparent=1[p];[s1][p]paletteuse=dither=none',
-    outPath,
-  ]);
-  fs.unlinkSync(rawPath);
-  const finalSize = fs.statSync(outPath).size;
-  return { totalFrames, sizeBytes: finalSize, width: w, height: h };
+  return { totalFrames, sizeBytes: totalBytes, chunks: chunkMeta };
 }
 
 function generateBallPNG() {
@@ -967,35 +987,43 @@ function generateGrassTilePNG() {
 }
 
 function generateAllSprites() {
-  console.log('Rendering and extracting 25,000+ sprite animation frames to PNG...');
+  console.log('Rendering and extracting 25,000+ sprite animation frames into compact KaiOS-safe RGBA PNG chunks...');
+  // Remove stale monolithic atlases from earlier builds
+  for (const existing of fs.readdirSync(SPRITE_DIR)) {
+    if (existing.endsWith('.png')) {
+      fs.unlinkSync(path.join(SPRITE_DIR, existing));
+    }
+  }
+
   const t0 = Date.now();
   let totalFrames = 0;
   let totalBytes = 0;
-  const files = {};
+  let pngCount = 0;
+  const kits = {};
 
   for (const team of TEAMS) {
     const id = team.id.toLowerCase();
-    const f0 = `${id}_0.png`;
-    const r0 = generateAtlasPNG(f0, team.kit, '#f0be96', '#3b2618');
-    files[f0] = r0;
+    const r0 = generateAtlasChunks(`${id}_0`, team.kit, '#f0be96', '#3b2618');
+    kits[`${id}_0`] = r0;
     totalFrames += r0.totalFrames;
     totalBytes += r0.sizeBytes;
+    pngCount += CHUNKS.length;
 
-    const f1 = `${id}_1.png`;
-    const r1 = generateAtlasPNG(f1, team.kit, '#9d603b', '#16161a');
-    files[f1] = r1;
+    const r1 = generateAtlasChunks(`${id}_1`, team.kit, '#9d603b', '#16161a');
+    kits[`${id}_1`] = r1;
     totalFrames += r1.totalFrames;
     totalBytes += r1.sizeBytes;
+    pngCount += CHUNKS.length;
 
-    const fgk = `${id}_gk.png`;
-    const rgk = generateAtlasPNG(fgk, team.gkKit, '#efc098', '#332216');
-    files[fgk] = rgk;
+    const rgk = generateAtlasChunks(`${id}_gk`, team.gkKit, '#efc098', '#332216');
+    kits[`${id}_gk`] = rgk;
     totalFrames += rgk.totalFrames;
     totalBytes += rgk.sizeBytes;
+    pngCount += CHUNKS.length;
   }
 
-  const refMeta = generateAtlasPNG(
-    'ref.png',
+  const refMeta = generateAtlasChunks(
+    'ref',
     {
       pattern: 'trim',
       primary: '#facc15',
@@ -1008,13 +1036,15 @@ function generateAllSprites() {
     '#e5b38a',
     '#221c18'
   );
-  files['ref.png'] = refMeta;
+  kits.ref = refMeta;
   totalFrames += refMeta.totalFrames;
   totalBytes += refMeta.sizeBytes;
+  pngCount += CHUNKS.length;
 
   totalFrames += generateBallPNG();
   totalFrames += generateCrowdPNG();
   generateGrassTilePNG();
+  pngCount += 3;
 
   const manifest = {
     frameWidth: FRAME_W,
@@ -1022,17 +1052,20 @@ function generateAllSprites() {
     anchorX: ANCHOR_X,
     anchorY: ANCHOR_Y,
     directions: DIRS,
-    atlasCols: 36,
+    atlasCols: ATLAS_COLS,
     totalFrames,
+    pngCount,
+    chunks: CHUNKS,
     anims: ANIMS,
-    files,
+    kits,
   };
   fs.writeFileSync(path.join(SPRITE_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  console.log(`Extracted ${totalFrames} sprite frames across 22 PNGs (${(totalBytes / 1024).toFixed(1)} KB total) in ${Date.now() - t0}ms`);
+  console.log(`Extracted ${totalFrames} sprite frames across ${pngCount} PNGs (${(totalBytes / 1024).toFixed(1)} KB total) in ${Date.now() - t0}ms`);
 }
 
 // Unused import guard
 void FORMATIONS;
+void ANIM_NAMES;
 
 generateAllAudio();
 generateAllSprites();
